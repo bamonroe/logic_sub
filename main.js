@@ -2,7 +2,7 @@
 	Functions used to generate response sets
 */
 let resfn = new function() {
-	this.handle = function(qdat) {
+	this.handle = function(qdat, full_dat) {
 		// Make a function map to keep functions private
 		const map = {
 			"qid_value" : qid_value,
@@ -12,10 +12,10 @@ let resfn = new function() {
 		// The function to call
 		const fn = qdat["response_fn"]["function"] ;
 		// Return the set given by the function
-		return(map[fn](qdat));
+		return(map[fn](qdat, full_dat));
 	};
 
-	let qid_value = function(qdat) {
+	let qid_value = function(qdat, full_dat) {
 		// The function data
 		const fndat = qdat["response_fn"];
 		// The qid to check against
@@ -31,7 +31,7 @@ let resfn = new function() {
 		}
 	}
 
-	let int_range = function(qdat) {
+	let int_range = function(qdat, full_dat) {
 		// The function data
 		const fndat = qdat["response_fn"];
 		// The qid to check against
@@ -45,7 +45,7 @@ let resfn = new function() {
 		return(out)
 	}
 
-	let bookend = function(qdat) {
+	let bookend = function(qdat, full_dat) {
 		// The function data
 		const fndat = qdat["response_fn"];
 		// The qid to check against
@@ -74,17 +74,17 @@ let resfn = new function() {
 */
 let logic = new function() {
 	// The default "show me" function
-	this.default = function(qdat, fnnum) {
+	this.default = function(qdat, fnnum, full_dat) {
 		return(true);
 	}
 
-	this.equals = function(qdat, fnnum) {
+	this.equals = function(qdat, fnnum, full_dat) {
 		const show = qdat["show"][fnnum];
 		const val = full_dat[show["qid"]];
 		return(val == show["value"]);
 	}
 
-	this.includes = function(qdat, fnnum) {
+	this.includes = function(qdat, fnnum, full_dat) {
 		const show = qdat["show"][fnnum];
 		const show_value = show["value"];
 		const full_value = full_dat[show["qid"]];
@@ -101,12 +101,12 @@ let logic = new function() {
 		return(res);
 	}
 
-	this.not_equals = function(qdat, fnnum) {
+	this.not_equals = function(qdat, fnnum, full_dat) {
 		const show = qdat["show"][fnnum];
 		return(full_dat[show["qid"]] != show["value"]);
 	}
 
-	this.regex = function(qdat, fnnum) {
+	this.regex = function(qdat, fnnum, full_dat) {
 		const show = qdat["show"][fnnum];
 		// Build a regex and test it against a value in a qid
 		let re = new RegExp(show["regex"]);
@@ -118,18 +118,18 @@ let logic = new function() {
 	Functions used for parsing Responses
 */
 let rparse = new function() {
-	this.handle = function(qdat) {
+	this.handle = function(qdat, full_dat) {
 		let res = qdat["responses"];
 		if (res.constructor.name == "Array") {
 			for (let i = 0; i < res.length ; i++) {
-				res[i] = tparse.handle(qdat, res[i]);
+				res[i] = tparse.handle(qdat, full_dat, res[i]);
 			}
 		} else if (res.constructor.name == "Object") {
 			for (let i in res) {
-				res[i] = tparse.handle(qdat, "" + res[i]);
+				res[i] = tparse.handle(qdat, full_dat, "" + res[i]);
 			}
 		} else {
-			res = tparse.handle(qdat, res);
+			res = tparse.handle(qdat, full_dat, res);
 		}
 		return(res);
 	};
@@ -140,7 +140,7 @@ let rparse = new function() {
 */
 let tparse = new function() {
 	// The public handler function
-	this.handle = function(qdat, text) {
+	this.handle = function(qdat, full_dat, text) {
 		// Make a function map to keep functions private
 		const map = {
 			"sub"    : sub,
@@ -156,7 +156,7 @@ let tparse = new function() {
 			// Get the function and the argument passed through
 			const fn  = match[1];
 			const arg = match[2];
-			subs[match[0]] = map[fn](qdat, arg);
+			subs[match[0]] = map[fn](qdat, full_dat, arg);
 		}
 		for (let key in subs) {
 			text = text.replace(key, subs[key])
@@ -166,14 +166,14 @@ let tparse = new function() {
 	};
 
 	// Get whatever is in full_dat
-	let sub = function(qdat, arg) {
+	let sub = function(qdat, full_dat, arg) {
 		const field = qdat[arg];
 		const res = full_dat[field];
 		return(res);
 	}
 
 	// Sample some set of options
-	let sample = function(qdat, arg) {
+	let sample = function(qdat, full_dat, arg) {
 		const options = qdat[arg];
 		const res = options[Math.floor(Math.random() * options.length)];
 		return(res);
