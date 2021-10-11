@@ -1,0 +1,183 @@
+/*
+	Functions used to generate response sets
+*/
+let resfn = new function() {
+	this.handle = function(qdat) {
+		// Make a function map to keep functions private
+		const map = {
+			"qid_value" : qid_value,
+			"int_range" : int_range,
+			"bookend" : bookend,
+		};
+		// The function to call
+		const fn = qdat["response_fn"]["function"] ;
+		// Return the set given by the function
+		return(map[fn](qdat));
+	};
+
+	let qid_value = function(qdat) {
+		// The function data
+		const fndat = qdat["response_fn"];
+		// The qid to check against
+		const qid   = fndat["qid"];
+		// The value of the qid to check against
+		const qvalue = full_dat[qid];
+		// The possible return values
+		const values = fndat["values"];
+		if (qvalue in values) {
+			return(values[qvalue]);
+		} else {
+			return([])
+		}
+	}
+
+	let int_range = function(qdat) {
+		// The function data
+		const fndat = qdat["response_fn"];
+		// The qid to check against
+		const from   = fndat["from"];
+		const to     = fndat["to"];
+
+		let out = [];
+		for (let i = from; i <= to ; i++) {
+			out.push(i);
+		}
+		return(out)
+	}
+
+	let bookend = function(qdat) {
+		// The function data
+		const fndat = qdat["response_fn"];
+		// The qid to check against
+		const from   = fndat["from"];
+		const to     = fndat["to"];
+
+		const lowest   = fndat["lowest"];
+		const highest  = fndat["highest"];
+
+		let out = [];
+		for (let i = from; i <= to ; i++) {
+			if (i == from) {
+				out.push(i + " - " + lowest);
+			} else if (i == to) {
+				out.push(i + " - " + highest);
+			} else	{
+				out.push(i);
+			}
+		}
+		return(out)
+	}
+}
+
+/*
+	Functions used for logical checks
+*/
+let logic = new function() {
+	// The default "show me" function
+	this.default = function(qdat, fnnum) {
+		return(true);
+	}
+
+	this.equals = function(qdat, fnnum) {
+		const show = qdat["show"][fnnum];
+		const val = full_dat[show["qid"]];
+		return(val == show["value"]);
+	}
+
+	this.includes = function(qdat, fnnum) {
+		const show = qdat["show"][fnnum];
+		const show_value = show["value"];
+		const full_value = full_dat[show["qid"]];
+
+		let res = false;
+		if (full_value.constructor.name == "Array") {
+			res = full_value.includes(show_value);
+		} else if (full_value.constructor.name == "Object") {
+			res = show_value in full_value;
+		} else {
+			res = show_value == full_value;
+		}
+
+		return(res);
+	}
+
+	this.not_equals = function(qdat, fnnum) {
+		const show = qdat["show"][fnnum];
+		return(full_dat[show["qid"]] != show["value"]);
+	}
+
+	this.regex = function(qdat, fnnum) {
+		const show = qdat["show"][fnnum];
+		// Build a regex and test it against a value in a qid
+		let re = new RegExp(show["regex"]);
+		return(re.test(full_dat[show["qid"]]));
+	}
+}
+
+/*
+	Functions used for parsing Responses
+*/
+let rparse = new function() {
+	this.handle = function(qdat) {
+		let res = qdat["responses"];
+		if (res.constructor.name == "Array") {
+			for (let i = 0; i < res.length ; i++) {
+				res[i] = tparse.handle(qdat, res[i]);
+			}
+		} else if (res.constructor.name == "Object") {
+			for (let i in res) {
+				res[i] = tparse.handle(qdat, "" + res[i]);
+			}
+		} else {
+			res = tparse.handle(qdat, res);
+		}
+		return(res);
+	};
+}
+
+/*
+	Functions used for parsing text
+*/
+let tparse = new function() {
+	// The public handler function
+	this.handle = function(qdat, text) {
+		// Make a function map to keep functions private
+		const map = {
+			"sub"    : sub,
+			"sample" : sample,
+		};
+		// The function fields
+		const fnrx  = /@@([^@]+)@([^@]*)@@/g;
+		// Matches for function fields
+		const matches = text.matchAll(fnrx);
+		// Track the resulting replacments
+		let subs = {};
+		for (const match of matches) {
+			// Get the function and the argument passed through
+			const fn  = match[1];
+			const arg = match[2];
+			subs[match[0]] = map[fn](qdat, arg);
+		}
+		for (let key in subs) {
+			text = text.replace(key, subs[key])
+		}
+
+		return(text);
+	};
+
+	// Get whatever is in full_dat
+	let sub = function(qdat, arg) {
+		const field = qdat[arg];
+		const res = full_dat[field];
+		return(res);
+	}
+
+	// Sample some set of options
+	let sample = function(qdat, arg) {
+		const options = qdat[arg];
+		const res = options[Math.floor(Math.random() * options.length)];
+		return(res);
+	}
+}
+
+export {resfn, logic, rparse, tparse};
