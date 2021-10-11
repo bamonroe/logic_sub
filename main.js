@@ -140,7 +140,14 @@ let rparse = new function() {
 */
 let tparse = new function() {
 	// The public handler function
-	this.handle = function(qdat, full_dat, text) {
+	this.handle = function(qdat, full_dat, text, raw) {
+
+		if (raw === undefined) {
+			raw = false;
+		} else if (raw !== true & raw !== false) {
+			raw = false;
+		}
+
 		// Make a function map to keep functions private
 		const map = {
 			"sub"    : sub,
@@ -158,8 +165,20 @@ let tparse = new function() {
 			const arg = match[2];
 			subs[match[0]] = map[fn](qdat, full_dat, arg);
 		}
+
+		if (raw) {
+			text = [];
+		}
+
+		let count = -1;
 		for (let key in subs) {
-			text = text.replace(key, subs[key])
+			if (raw) {
+				count += 1;
+				text[count] = subs[key];
+				
+			} else {
+				text = text.replace(key, subs[key])
+			}
 		}
 
 		return(text);
@@ -181,7 +200,7 @@ let tparse = new function() {
 	// Sample some set of options in the qdat
 	let sub = function(qdat, full_dat, arg) {
 		const options = qdat[arg];
-		let res = Null;
+		let res = "";
 		if (options.constructor.name == "Array") {
 			res = options[Math.floor(Math.random() * options.length)];
 		} else {
