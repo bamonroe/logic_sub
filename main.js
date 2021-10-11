@@ -115,7 +115,7 @@ let logic = new function() {
 }
 
 /*
-	Functions used for parsing Responses
+	Functions used for parsing arrays of text
 */
 let rparse = new function() {
 	this.handle = function(qdat, full_dat) {
@@ -144,7 +144,7 @@ let tparse = new function() {
 		// Make a function map to keep functions private
 		const map = {
 			"sub"    : sub,
-			"sample" : sample,
+			"dsub"   : dsub,
 		};
 		// The function fields
 		const fnrx  = /@@([^@]+)@([^@]*)@@/g;
@@ -165,17 +165,28 @@ let tparse = new function() {
 		return(text);
 	};
 
-	// Get whatever is in full_dat
-	let sub = function(qdat, full_dat, arg) {
+	// Allow a list specified in qdat to specify a path to an object in fdat
+	let dsub = function(qdat, full_dat, arg) {
 		const field = qdat[arg];
-		const res = full_dat[field];
-		return(res);
+		if (field.constructor.name == "Array") {
+			for (let i = 0; i < field.length ; i++) {
+				full_dat = full_dat[field[i]];
+			}
+		} else {
+			full_dat = full_dat[field];
+		}
+		return(full_dat);
 	}
 
-	// Sample some set of options
-	let sample = function(qdat, full_dat, arg) {
+	// Sample some set of options in the qdat
+	let sub = function(qdat, full_dat, arg) {
 		const options = qdat[arg];
-		const res = options[Math.floor(Math.random() * options.length)];
+		let res = Null;
+		if (options.constructor.name == "Array") {
+			res = options[Math.floor(Math.random() * options.length)];
+		} else {
+			res = options;
+		}
 		return(res);
 	}
 }
