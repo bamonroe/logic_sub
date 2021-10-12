@@ -160,14 +160,12 @@ let tparse = new function() {
 		// Track the resulting replacments
 		let subs = {};
 		for (const match of matches) {
-			console.log(match);
 			// Get the function and the argument passed through
 			const fn  = match[1];
 			const arg = match[2];
 			subs[match[0]] = map[fn](qdat, full_dat, arg);
 		}
 
-		console.log(subs);
 		if (raw) {
 			text = [];
 		}
