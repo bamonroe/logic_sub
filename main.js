@@ -175,10 +175,12 @@ let tparse = new function() {
 			if (raw) {
 				count += 1;
 				text[count] = subs[key];
-				
 			} else {
 				text = text.replace(key, subs[key])
 			}
+		}
+		if (raw & text.length == 1) {
+			text = text[0];
 		}
 
 		return(text);
