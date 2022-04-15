@@ -152,6 +152,7 @@ let tparse = new function() {
 		const map = {
 			"sub"    : sub,
 			"dsub"   : dsub,
+			"fn"     : fn,
 		};
 		// The function fields
 		const fnrx  = /@@([^@]+)@([^@]*)@@/g;
@@ -210,6 +211,20 @@ let tparse = new function() {
 			res = options;
 		}
 		return(res);
+	}
+
+	// Allow users to implement a custom function when subsitituting text.
+	let fn = function(qdat, full_dat, arg) {
+		const field = qdat[arg];
+
+		const fn_name = field["name"];
+		const fn_file = field["file"];
+
+		$.getScript(fn_file);
+		let code = fn_name + "()";
+		let tfn  = new Function(code);
+
+		return(tfn(qdat, full_dat, arg));
 	}
 }
 
