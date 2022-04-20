@@ -184,7 +184,6 @@ let tparse = new function() {
 		if (raw & text.length == 1) {
 			text = text[0];
 		}
-
 		return(text);
 	};
 
@@ -213,19 +212,29 @@ let tparse = new function() {
 		return(res);
 	}
 
-	// Allow users to implement a custom function when subsitituting text.
+
+	// Sample some set of options in the qdat
 	let fn = function(qdat, full_dat, arg) {
 		const field = qdat[arg];
 
 		const fn_name = field["name"];
 		const fn_file = field["file"];
 
-		$.getScript(fn_file);
-		let code = fn_name + "()";
-		let tfn  = new Function(code);
+		$.ajax({
+			async: false,
+			url: fn_file,
+			dataType: "script",
+			success: function(data, textStatus, jqxhr) {
+			}
+		});
 
-		return(tfn(qdat, full_dat, arg));
+		let code = "return " + fn_name + "(qdat, full_dat, arg)";
+		let tfn  = new Function('qdat', 'full_dat', 'arg', code);
+		let val = tfn(qdat, full_dat, arg);
+
+		return(val);
 	}
+
 }
 
 export {resfn, logic, rparse, tparse};
